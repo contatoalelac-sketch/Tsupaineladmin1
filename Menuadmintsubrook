@@ -1,0 +1,481 @@
+--[[
+Tsu Admin Menu para KRNL - Brookhaven RP
+Interface: Admin Style
+]]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Criação da interface
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TsuAdmin"
+ScreenGui.Parent = game.CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 320, 0, 260)
+MainFrame.Position = UDim2.new(0.5, -160, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(80,80,80)
+MainFrame.BorderColor3 = Color3.fromRGB(0,0,0)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1,0,0,36)
+TitleBar.BackgroundColor3 = Color3.fromRGB(60,60,60)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Text = "Tsu Admin"
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextSize = 22
+TitleLabel.TextColor3 = Color3.new(1,1,1)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Size = UDim2.new(1, -90, 1, 0)
+TitleLabel.Position = UDim2.new(0,10,0,0)
+TitleLabel.Parent = TitleBar
+
+-- Minimizar/Maximizar
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Text = "-"
+MinimizeBtn.Size = UDim2.new(0,36,0,36)
+MinimizeBtn.Position = UDim2.new(1,-90,0,0)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+MinimizeBtn.TextColor3 = Color3.new(1,1,1)
+MinimizeBtn.Font = Enum.Font.SourceSansBold
+MinimizeBtn.TextSize = 24
+MinimizeBtn.Parent = TitleBar
+
+local MaximizeBtn = Instance.new("TextButton")
+MaximizeBtn.Text = "+"
+MaximizeBtn.Size = UDim2.new(0,36,0,36)
+MaximizeBtn.Position = UDim2.new(1,-54,0,0)
+MaximizeBtn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+MaximizeBtn.TextColor3 = Color3.new(1,1,1)
+MaximizeBtn.Font = Enum.Font.SourceSansBold
+MaximizeBtn.TextSize = 24
+MaximizeBtn.Visible = false
+MaximizeBtn.Parent = TitleBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Text = "X"
+CloseBtn.Size = UDim2.new(0,36,0,36)
+CloseBtn.Position = UDim2.new(1,-18,0,0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(120,60,60)
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.TextSize = 24
+CloseBtn.Parent = TitleBar
+
+-- Menu de opções
+local OptionsFrame = Instance.new("Frame")
+OptionsFrame.Name = "OptionsFrame"
+OptionsFrame.Size = UDim2.new(1,0,1,-36)
+OptionsFrame.Position = UDim2.new(0,0,0,36)
+OptionsFrame.BackgroundTransparency = 1
+OptionsFrame.Parent = MainFrame
+
+local options = {
+    {Name="Ban"},
+    {Name="Kick"},
+    {Name="Jail"},
+    {Name="Freeze"},
+    {Name="Ice"},
+}
+
+local y = 0
+for i,opt in ipairs(options) do
+    local btn = Instance.new("TextButton")
+    btn.Text = opt.Name
+    btn.Size = UDim2.new(0.8,0,0,32)
+    btn.Position = UDim2.new(0.1,0,0,y)
+    btn.BackgroundColor3 = Color3.fromRGB(110,110,110)
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.SourceSans
+    btn.TextSize = 20
+    btn.Parent = OptionsFrame
+    y = y + 36
+
+    btn.MouseButton1Click:Connect(function()
+        OptionsFrame.Visible = false
+        ShowPlayersList(opt.Name)
+    end)
+end
+
+-- Name RGB toggle
+local NameRGBBtn = Instance.new("TextButton")
+NameRGBBtn.Text = "Name RGB: OFF"
+NameRGBBtn.Size = UDim2.new(0.8,0,0,32)
+NameRGBBtn.Position = UDim2.new(0.1,0,0,y)
+NameRGBBtn.BackgroundColor3 = Color3.fromRGB(110,110,180)
+NameRGBBtn.TextColor3 = Color3.new(1,1,1)
+NameRGBBtn.Font = Enum.Font.SourceSans
+NameRGBBtn.TextSize = 20
+NameRGBBtn.Parent = OptionsFrame
+
+local rgbActive = false
+local rgbConnection = nil
+
+local function setNameRGB(active)
+    if active then
+        NameRGBBtn.Text = "Name RGB: ON"
+        rgbConnection = game:GetService("RunService").RenderStepped:Connect(function()
+            local t = tick()
+            local color = Color3.fromHSV((t%5)/5,1,1)
+            pcall(function()
+                LocalPlayer.Character.Head.NameTag.TextColor3 = color
+            end)
+        end)
+    else
+        NameRGBBtn.Text = "Name RGB: OFF"
+        if rgbConnection then rgbConnection:Disconnect() rgbConnection = nil end
+        pcall(function()
+            LocalPlayer.Character.Head.NameTag.TextColor3 = Color3.new(1,1,1)
+        end)
+    end
+end
+
+NameRGBBtn.MouseButton1Click:Connect(function()
+    rgbActive = not rgbActive
+    setNameRGB(rgbActive)
+end)
+
+-- Função para mostrar lista de jogadores
+function ShowPlayersList(action)
+    local ListFrame = Instance.new("Frame")
+    ListFrame.Size = UDim2.new(0.8,0,0,180)
+    ListFrame.Position = UDim2.new(0.1,0,0,40)
+    ListFrame.BackgroundColor3 = Color3.fromRGB(90,90,90)
+    ListFrame.BorderColor3 = Color3.fromRGB(0,0,0)
+    ListFrame.Parent = MainFrame
+
+    local Title = Instance.new("TextLabel")
+    Title.Text = "Selecione o jogador para "..action
+    Title.Size = UDim2.new(1,0,0,30)
+    Title.Position = UDim2.new(0,0,0,0)
+    Title.BackgroundColor3 = Color3.fromRGB(70,70,70)
+    Title.TextColor3 = Color3.new(1,1,1)
+    Title.Font = Enum.Font.SourceSansBold
+    Title.TextSize = 18
+    Title.Parent = ListFrame
+
+    local BackBtn = Instance.new("TextButton")
+    BackBtn.Text = "< Voltar"
+    BackBtn.Size = UDim2.new(0.4,0,0,30)
+    BackBtn.Position = UDim2.new(0.6,0,1,-34)
+    BackBtn.BackgroundColor3 = Color3.fromRGB(120,120,120)
+    BackBtn.TextColor3 = Color3.new(1,1,1)
+    BackBtn.Font = Enum.Font.SourceSans
+    BackBtn.TextSize = 16
+    BackBtn.Parent = ListFrame
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1,0,1,-34)
+    scroll.Position = UDim2.new(0,0,0,34)
+    scroll.CanvasSize = UDim2.new(0,0,0,Players.NumPlayers*34)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.Parent = ListFrame
+
+    local y = 0
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            local btn = Instance.new("TextButton")
+            btn.Text = plr.Name
+            btn.Size = UDim2.new(1,0,0,30)
+            btn.Position = UDim2.new(0,0,0,y)
+            btn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.Font = Enum.Font.SourceSans
+            btn.TextSize = 18
+            btn.Parent = scroll
+            y = y + 34
+
+            btn.MouseButton1Click:Connect(function()
+                -- Aqui você pode colocar o código do comando admin, exemplo:
+                if action == "Ban" then
+                    -- Banir jogador
+                    print("Banindo "..plr.Name)
+                    -- Comando ban específico do seu exploit aqui
+                elseif action == "Kick" then
+                    print("Expulsando "..plr.Name)
+                elseif action == "Jail" then
+                    print("Prendendo "..plr.Name)
+                elseif action == "Freeze" then
+                    print("Congelando "..plr.Name)
+                elseif action == "Ice" then
+                    print("Gelo em "..plr.Name)
+                end
+                ListFrame:Destroy()
+                OptionsFrame.Visible = true
+            end)
+        end
+    end
+
+    BackBtn.MouseButton1Click:Connect(function()
+        ListFrame:Destroy()
+        OptionsFrame.Visible = true
+    end)
+end
+
+-- Botão de minimizar/maximizar
+MinimizeBtn.MouseButton1Click:Connect(function()
+    OptionsFrame.Visible = false
+    MinimizeBtn.Visible = false
+    MaximizeBtn.Visible = true
+    MainFrame.Size = UDim2.new(0, 320, 0, 50)
+end)
+
+MaximizeBtn.MouseButton1Click:Connect(function()
+    OptionsFrame.Visible = true
+    MinimizeBtn.Visible = true
+    MaximizeBtn.Visible = false
+    MainFrame.Size = UDim2.new(0, 320, 0, 260)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+    if rgbConnection then rgbConnection:Disconnect() end
+end)--[[
+Tsu Admin Menu para KRNL - Brookhaven RP
+Interface: Admin Style
+]]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Criação da interface
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TsuAdmin"
+ScreenGui.Parent = game.CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 320, 0, 260)
+MainFrame.Position = UDim2.new(0.5, -160, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(80,80,80)
+MainFrame.BorderColor3 = Color3.fromRGB(0,0,0)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1,0,0,36)
+TitleBar.BackgroundColor3 = Color3.fromRGB(60,60,60)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Text = "Tsu Admin"
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextSize = 22
+TitleLabel.TextColor3 = Color3.new(1,1,1)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Size = UDim2.new(1, -90, 1, 0)
+TitleLabel.Position = UDim2.new(0,10,0,0)
+TitleLabel.Parent = TitleBar
+
+-- Minimizar/Maximizar
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Text = "-"
+MinimizeBtn.Size = UDim2.new(0,36,0,36)
+MinimizeBtn.Position = UDim2.new(1,-90,0,0)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+MinimizeBtn.TextColor3 = Color3.new(1,1,1)
+MinimizeBtn.Font = Enum.Font.SourceSansBold
+MinimizeBtn.TextSize = 24
+MinimizeBtn.Parent = TitleBar
+
+local MaximizeBtn = Instance.new("TextButton")
+MaximizeBtn.Text = "+"
+MaximizeBtn.Size = UDim2.new(0,36,0,36)
+MaximizeBtn.Position = UDim2.new(1,-54,0,0)
+MaximizeBtn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+MaximizeBtn.TextColor3 = Color3.new(1,1,1)
+MaximizeBtn.Font = Enum.Font.SourceSansBold
+MaximizeBtn.TextSize = 24
+MaximizeBtn.Visible = false
+MaximizeBtn.Parent = TitleBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Text = "X"
+CloseBtn.Size = UDim2.new(0,36,0,36)
+CloseBtn.Position = UDim2.new(1,-18,0,0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(120,60,60)
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.TextSize = 24
+CloseBtn.Parent = TitleBar
+
+-- Menu de opções
+local OptionsFrame = Instance.new("Frame")
+OptionsFrame.Name = "OptionsFrame"
+OptionsFrame.Size = UDim2.new(1,0,1,-36)
+OptionsFrame.Position = UDim2.new(0,0,0,36)
+OptionsFrame.BackgroundTransparency = 1
+OptionsFrame.Parent = MainFrame
+
+local options = {
+    {Name="Ban"},
+    {Name="Kick"},
+    {Name="Jail"},
+    {Name="Freeze"},
+    {Name="Ice"},
+}
+
+local y = 0
+for i,opt in ipairs(options) do
+    local btn = Instance.new("TextButton")
+    btn.Text = opt.Name
+    btn.Size = UDim2.new(0.8,0,0,32)
+    btn.Position = UDim2.new(0.1,0,0,y)
+    btn.BackgroundColor3 = Color3.fromRGB(110,110,110)
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.SourceSans
+    btn.TextSize = 20
+    btn.Parent = OptionsFrame
+    y = y + 36
+
+    btn.MouseButton1Click:Connect(function()
+        OptionsFrame.Visible = false
+        ShowPlayersList(opt.Name)
+    end)
+end
+
+-- Name RGB toggle
+local NameRGBBtn = Instance.new("TextButton")
+NameRGBBtn.Text = "Name RGB: OFF"
+NameRGBBtn.Size = UDim2.new(0.8,0,0,32)
+NameRGBBtn.Position = UDim2.new(0.1,0,0,y)
+NameRGBBtn.BackgroundColor3 = Color3.fromRGB(110,110,180)
+NameRGBBtn.TextColor3 = Color3.new(1,1,1)
+NameRGBBtn.Font = Enum.Font.SourceSans
+NameRGBBtn.TextSize = 20
+NameRGBBtn.Parent = OptionsFrame
+
+local rgbActive = false
+local rgbConnection = nil
+
+local function setNameRGB(active)
+    if active then
+        NameRGBBtn.Text = "Name RGB: ON"
+        rgbConnection = game:GetService("RunService").RenderStepped:Connect(function()
+            local t = tick()
+            local color = Color3.fromHSV((t%5)/5,1,1)
+            pcall(function()
+                LocalPlayer.Character.Head.NameTag.TextColor3 = color
+            end)
+        end)
+    else
+        NameRGBBtn.Text = "Name RGB: OFF"
+        if rgbConnection then rgbConnection:Disconnect() rgbConnection = nil end
+        pcall(function()
+            LocalPlayer.Character.Head.NameTag.TextColor3 = Color3.new(1,1,1)
+        end)
+    end
+end
+
+NameRGBBtn.MouseButton1Click:Connect(function()
+    rgbActive = not rgbActive
+    setNameRGB(rgbActive)
+end)
+
+-- Função para mostrar lista de jogadores
+function ShowPlayersList(action)
+    local ListFrame = Instance.new("Frame")
+    ListFrame.Size = UDim2.new(0.8,0,0,180)
+    ListFrame.Position = UDim2.new(0.1,0,0,40)
+    ListFrame.BackgroundColor3 = Color3.fromRGB(90,90,90)
+    ListFrame.BorderColor3 = Color3.fromRGB(0,0,0)
+    ListFrame.Parent = MainFrame
+
+    local Title = Instance.new("TextLabel")
+    Title.Text = "Selecione o jogador para "..action
+    Title.Size = UDim2.new(1,0,0,30)
+    Title.Position = UDim2.new(0,0,0,0)
+    Title.BackgroundColor3 = Color3.fromRGB(70,70,70)
+    Title.TextColor3 = Color3.new(1,1,1)
+    Title.Font = Enum.Font.SourceSansBold
+    Title.TextSize = 18
+    Title.Parent = ListFrame
+
+    local BackBtn = Instance.new("TextButton")
+    BackBtn.Text = "< Voltar"
+    BackBtn.Size = UDim2.new(0.4,0,0,30)
+    BackBtn.Position = UDim2.new(0.6,0,1,-34)
+    BackBtn.BackgroundColor3 = Color3.fromRGB(120,120,120)
+    BackBtn.TextColor3 = Color3.new(1,1,1)
+    BackBtn.Font = Enum.Font.SourceSans
+    BackBtn.TextSize = 16
+    BackBtn.Parent = ListFrame
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1,0,1,-34)
+    scroll.Position = UDim2.new(0,0,0,34)
+    scroll.CanvasSize = UDim2.new(0,0,0,Players.NumPlayers*34)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.Parent = ListFrame
+
+    local y = 0
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            local btn = Instance.new("TextButton")
+            btn.Text = plr.Name
+            btn.Size = UDim2.new(1,0,0,30)
+            btn.Position = UDim2.new(0,0,0,y)
+            btn.BackgroundColor3 = Color3.fromRGB(100,100,100)
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.Font = Enum.Font.SourceSans
+            btn.TextSize = 18
+            btn.Parent = scroll
+            y = y + 34
+
+            btn.MouseButton1Click:Connect(function()
+                -- Aqui você pode colocar o código do comando admin, exemplo:
+                if action == "Ban" then
+                    -- Banir jogador
+                    print("Banindo "..plr.Name)
+                    -- Comando ban específico do seu exploit aqui
+                elseif action == "Kick" then
+                    print("Expulsando "..plr.Name)
+                elseif action == "Jail" then
+                    print("Prendendo "..plr.Name)
+                elseif action == "Freeze" then
+                    print("Congelando "..plr.Name)
+                elseif action == "Ice" then
+                    print("Gelo em "..plr.Name)
+                end
+                ListFrame:Destroy()
+                OptionsFrame.Visible = true
+            end)
+        end
+    end
+
+    BackBtn.MouseButton1Click:Connect(function()
+        ListFrame:Destroy()
+        OptionsFrame.Visible = true
+    end)
+end
+
+-- Botão de minimizar/maximizar
+MinimizeBtn.MouseButton1Click:Connect(function()
+    OptionsFrame.Visible = false
+    MinimizeBtn.Visible = false
+    MaximizeBtn.Visible = true
+    MainFrame.Size = UDim2.new(0, 320, 0, 50)
+end)
+
+MaximizeBtn.MouseButton1Click:Connect(function()
+    OptionsFrame.Visible = true
+    MinimizeBtn.Visible = true
+    MaximizeBtn.Visible = false
+    MainFrame.Size = UDim2.new(0, 320, 0, 260)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+    if rgbConnection then rgbConnection:Disconnect() end
+end)
